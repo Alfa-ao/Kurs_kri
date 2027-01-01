@@ -71,7 +71,8 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
     const colors = {
         '2024': { buy: '#38bdf8', sell: '#38bff8aa' },
         '2025': { buy: '#34d399', sell: '#34d399aa' },
-        '2026': { buy: '#a78bfa', sell: '#a78bfaaa' }
+        '2026': { buy: '#a78bfa', sell: '#a78bfaaa' },
+        '2027': { buy: '#fbbf24', sell: '#fbbf24aa' }
     };
     
     const MAX_GAP_MS = 7 * 24 * 60 * 60 * 1000;
@@ -105,7 +106,7 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
             const sellPoints = [];
             const yearNum = parseInt(year);
             const isLeapYear = (yearNum % 4 === 0 && yearNum % 100 !== 0) || (yearNum % 400 === 0);
-            const daysInYear = isLeapYear ? 366 : 365;
+            const daysInYear = 366;
             
             for (let day = 0; day < daysInYear; day++) {
                 const date = new Date(2000, 0, day + 1);
@@ -150,6 +151,7 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
                 pointHoverRadius: 6,
                 borderWidth: 2.5,
                 borderDash: [5, 5],
+                hidden: true,
                 spanGaps: false
             });
         });
@@ -165,7 +167,7 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
             const sellPoints = [];
             const yearNum = parseInt(year);
             const isLeapYear = (yearNum % 4 === 0 && yearNum % 100 !== 0) || (yearNum % 400 === 0);
-            const daysInYear = isLeapYear ? 366 : 365;
+            const daysInYear = 366;
             
             for (let day = 0; day < daysInYear; day++) {
                 const date = new Date(2000, 0, day + 1);
@@ -213,6 +215,7 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
                 pointHoverRadius: 6,
                 borderWidth: 2.5,
                 borderDash: [5, 5],
+                hidden: true,
                 spanGaps: false
             });
         });
@@ -228,7 +231,7 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
             const sellPoints = [];
             const yearNum = parseInt(year);
             const isLeapYear = (yearNum % 4 === 0 && yearNum % 100 !== 0) || (yearNum % 400 === 0);
-            const daysInYear = isLeapYear ? 366 : 365;
+            const daysInYear = 366;
             
             for (let day = 0; day < daysInYear; day++) {
                 const date = new Date(2000, 0, day + 1);
@@ -278,10 +281,25 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
                 pointHoverRadius: 6,
                 borderWidth: 2.5,
                 borderDash: [5, 5],
+                hidden: true,
                 spanGaps: false
             });
         });
         return datasets;
+    }
+    
+    function switchDatasets(generator) {
+        const visibility = {};
+        chart.data.datasets.forEach((dataset, index) => {
+            visibility[dataset.label] = !chart.isDatasetVisible(index);
+        });
+        const datasets = generator();
+        datasets.forEach(dataset => {
+            dataset.hidden = Object.prototype.hasOwnProperty.call(visibility, dataset.label)
+                ? visibility[dataset.label]
+                : dataset.label.startsWith('Продажа');
+        });
+        chart.data.datasets = datasets;
     }
     
     const crosshairPlugin = {
@@ -408,19 +426,19 @@ fetch(GITHUB_RAW_URL + '?t=' + Date.now())
                             let currentMode = chart.options.plugins.zoom._currentMode || 'daily';
                             
                             if (hoursVisible < 12 && currentMode !== 'min5') {
-                                chart.data.datasets = generateMin5Datasets();
+                                switchDatasets(generateMin5Datasets);
                                 chart.options.scales.x.time.unit = 'minute';
                                 chart.options.scales.x.time.displayFormats = { minute: 'HH:mm' };
                                 chart.options.plugins.zoom._currentMode = 'min5';
                                 chart.update('none');
                             } else if (hoursVisible >= 12 && daysVisible < 14 && currentMode !== 'hourly') {
-                                chart.data.datasets = generateHourlyDatasets();
+                                switchDatasets(generateHourlyDatasets);
                                 chart.options.scales.x.time.unit = 'hour';
                                 chart.options.scales.x.time.displayFormats = { hour: 'dd MMM HH:mm' };
                                 chart.options.plugins.zoom._currentMode = 'hourly';
                                 chart.update('none');
                             } else if (daysVisible >= 14 && currentMode !== 'daily') {
-                                chart.data.datasets = generateDailyDatasets();
+                                switchDatasets(generateDailyDatasets);
                                 chart.options.plugins.zoom._currentMode = 'daily';
                                 
                                 if (daysVisible < 30) {
